@@ -10,7 +10,9 @@ export default defineConfig({
   integrations: [
     icon(),
     // sitemap-index.xml for Google. Pages with the same content in other languages are linked.
+    // Tag pages are only lists of posts, so they are left out (they also have a noindex tag).
     sitemap({
+      filter: (page) => !/\/tags\//.test(page),
       i18n: { defaultLocale: "es", locales: { es: "es-AR", en: "en", it: "it" } },
     }),
   ],

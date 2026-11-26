@@ -106,7 +106,7 @@ const copy = {
             image: new URL(site.photo, Astro.site).href,
             email: site.email,
             areaServed: ["AR", "CH", "IT", "ES"],
-            founder: { "@type": "Person", name: site.name, jobTitle: t("site.role"), sameAs: [site.github, site.linkedin] },
+            founder: { "@id": `${Astro.site}#person` },
         })}
     />
     <section class="grid items-center gap-10 lg:grid-cols-[1.6fr_1fr] lg:gap-16 lg:pt-4">

@@ -3,7 +3,7 @@ import "../styles/global.css";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import { site } from "../lib/site";
-import { languages, postsLang, useTranslations, type Lang } from "../i18n";
+import { languages, locales, localizePath, postsLang, useTranslations, type Lang } from "../i18n";
 
 interface Props {
     lang: Lang;
@@ -12,17 +12,60 @@ interface Props {
     pageTitle?: string;
     description?: string;
     type?: "website" | "article";
+    // Article pages: when it was published.
+    published?: Date;
+    // Pages with little content of their own, like tag lists. Search engines do not index them.
+    noindex?: boolean;
+    // Image for link previews. Without it, the preview shows Bruno's photo.
+    image?: { src: string; alt: string };
+    // Extra schema.org data for this page (for example a BlogPosting).
+    schema?: Record<string, unknown>;
     // Wider main column, for the home page.
     wide?: boolean;
 }
 
-const { lang, alternates = {}, pageTitle, type = "website", wide = false } = Astro.props;
+const { lang, alternates = {}, pageTitle, type = "website", published, noindex = false, image, schema, wide = false } = Astro.props;
 const t = useTranslations(lang);
 const description = Astro.props.description ?? t("site.description");
 
 const title = pageTitle ? `${pageTitle} · ${site.name}` : `${site.name} · ${t("site.tagline")}`;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
-const imageURL = new URL(site.photo, Astro.site);
+const imageURL = new URL(image?.src ?? site.photo, Astro.site);
+
+// Canonical URLs end in "/". A link without it gets a redirect, and hreflang links must not redirect.
+const absolute = (path: string) => new URL(path.endsWith("/") ? path : `${path}/`, Astro.site).href;
+const hreflangs = languages
+    .filter((other) => alternates[other])
+    .map((other) => ({ hreflang: other, href: absolute(alternates[other]!) }));
+const xDefault = alternates.es ?? alternates.en;
+
+// Who Bruno is and what this site is, on every page, so search engines and AI agents connect the name to the content.
+const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+        {
+            "@type": "Person",
+            "@id": `${Astro.site}#person`,
+            name: site.name,
+            url: Astro.site!.href,
+            image: new URL(site.photo, Astro.site).href,
+            jobTitle: t("site.role"),
+            worksFor: { "@type": "Organization", name: site.employer.name, url: site.employer.url },
+            homeLocation: { "@type": "Place", name: "Zürich, Switzerland" },
+            knowsAbout: ["Ruby on Rails", "Ruby", "Web development", "Custom software"],
+            sameAs: [site.github, site.linkedin],
+        },
+        {
+            "@type": "WebSite",
+            "@id": `${Astro.site}#website`,
+            name: site.name,
+            url: Astro.site!.href,
+            inLanguage: languages.map((other) => locales[other]),
+            publisher: { "@id": `${Astro.site}#person` },
+        },
+        ...(schema ? [schema] : []),
+    ],
+};
 ---
 
 <!doctype html>
@@ -32,23 +75,28 @@ const imageURL = new URL(site.photo, Astro.site);
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="icon" href={site.photo} />
         <link rel="canonical" href={canonicalURL} />
-        {
-            languages.map((other) => alternates[other] && other !== lang && (
-                <link rel="alternate" hreflang={other} href={new URL(alternates[other], Astro.site)} />
-            ))
-        }
+        {hreflangs.length > 1 && hreflangs.map(({ hreflang, href }) => <link rel="alternate" hreflang={hreflang} href={href} />)}
+        {hreflangs.length > 1 && xDefault && <link rel="alternate" hreflang="x-default" href={absolute(xDefault)} />}
         <link rel="alternate" type="application/rss+xml" title={site.name} href={postsLang(lang) === "es" ? "/rss.xml" : "/en/rss.xml"} />
         <meta name="generator" content={Astro.generator} />
 
         <title>{title}</title>
         <meta name="description" content={description} />
+        <meta name="author" content={site.name} />
+        {noindex && <meta name="robots" content="noindex, follow" />}
 
         <meta property="og:type" content={type} />
         <meta property="og:url" content={canonicalURL} />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
         <meta property="og:image" content={imageURL} />
-        <meta name="twitter:card" content="summary" />
+        <meta property="og:image:alt" content={image?.alt ?? site.name} />
+        <meta property="og:site_name" content={site.name} />
+        <meta property="og:locale" content={locales[lang].replace("-", "_")} />
+        {published && <meta property="article:published_time" content={published.toISOString()} />}
+        {type === "article" && <meta property="article:author" content={absolute(localizePath("/sobre-mi", lang))} />}
+        <meta name="twitter:card" content={image ? "summary_large_image" : "summary"} />
+        <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
         <slot name="head" />
 
         <script
