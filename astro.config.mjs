@@ -6,7 +6,7 @@ import sitemap from "@astrojs/sitemap";
 
 // https://astro.build/config
 export default defineConfig({
-  site: "https://costanzo.blog",
+  site: "https://costanzo.dev",
   integrations: [
     icon(),
     // sitemap-index.xml for Google. Pages with the same content in other languages are linked.

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://costanzo.blog/sitemap-index.xml
+Sitemap: https://costanzo.dev/sitemap-index.xml
