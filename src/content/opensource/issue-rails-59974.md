@@ -4,5 +4,5 @@ kind: issue
 repo: rails/rails
 url: https://github.com/rails/rails/issues/59974
 date: 2026-11-25
-status: open
+status: fixed
 ---
